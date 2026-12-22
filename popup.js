@@ -21,7 +21,7 @@ const STORAGE_KEY = 'passgen:settings';
 const DEFAULTS = {
   mode:        'password',
   // Password
-  length:      16,
+  length:      20,
   uppercase:   true,
   lowercase:   true,
   numbers:     true,
