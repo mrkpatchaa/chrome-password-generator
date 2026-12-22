@@ -9,110 +9,206 @@
 </head>
 
 <body>
-    <div class="app">
+    <main class="app">
 
         <!-- Header -->
         <header class="header">
-            <div class="header-icon">
+            <div class="header-icon" aria-hidden="true">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                     stroke-linecap="round" stroke-linejoin="round">
                     <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
                     <path d="M7 11V7a5 5 0 0 1 10 0v4" />
                 </svg>
             </div>
-            <span class="header-title">PassGen</span>
+            <h1 class="header-title">PassGen</h1>
+
+            <!-- Type: sits above the result it changes -->
+            <div class="segmented segmented--header" role="radiogroup" aria-label="Type">
+                <label class="segment">
+                    <input type="radio" name="mode" value="password" checked />
+                    <span>Password</span>
+                </label>
+                <label class="segment">
+                    <input type="radio" name="mode" value="passphrase" />
+                    <span>Passphrase</span>
+                </label>
+            </div>
         </header>
 
-        <!-- Password Display -->
-        <div class="password-box">
-            <span id="password-text" class="password-text placeholder">Click Generate</span>
-            <button id="copy-btn" class="copy-btn" title="Copy to clipboard" disabled>
-                <svg id="copy-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-                </svg>
-                <svg id="check-icon" class="hidden" width="15" height="15" viewBox="0 0 24 24" fill="none"
-                    stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="20 6 9 17 4 12" />
-                </svg>
-            </button>
-        </div>
-
-        <!-- Strength Indicator -->
-        <div class="strength-row">
-            <div class="strength-bar">
-                <div id="strength-fill" class="strength-fill"></div>
+        <!-- Password + strength -->
+        <section class="result" aria-label="Generated password">
+            <div class="password-box">
+                <span id="password-text" class="password-text" translate="no"></span>
+                <button id="generate-btn" class="icon-btn" type="button" aria-label="Generate a new password"
+                    aria-keyshortcuts="R" title="Generate a new password (R)">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="23 4 23 10 17 10" />
+                        <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+                    </svg>
+                </button>
             </div>
-            <span id="strength-label" class="strength-label">—</span>
-        </div>
+
+            <div class="strength-row">
+                <div class="strength-bar" aria-hidden="true">
+                    <div id="strength-fill" class="strength-fill"></div>
+                </div>
+                <span class="strength-text"
+                    title="Bits measure how hard the result is to guess. Each extra bit doubles the number of guesses needed.">
+                    <span class="sr-only">Strength: </span>
+                    <span id="strength-label" class="strength-label">—</span>
+                    <span id="strength-bits" class="strength-bits"></span>
+                </span>
+            </div>
+        </section>
+
+        <!-- Primary action -->
+        <button id="copy-btn" class="primary-btn" type="button" aria-keyshortcuts="Enter" autofocus>
+            <svg id="copy-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+            </svg>
+            <svg id="check-icon" class="hidden" width="15" height="15" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
+                aria-hidden="true">
+                <polyline points="20 6 9 17 4 12" />
+            </svg>
+            <span id="copy-label">Copy password</span>
+        </button>
 
         <!-- Options -->
         <div class="options">
 
-            <!-- Length Slider -->
-            <div class="option-group">
-                <div class="option-header">
-                    <label class="option-label" for="length-slider">Length</label>
-                    <span id="length-display" class="length-value">16</span>
+            <!-- Password options -->
+            <div id="panel-password" class="panel">
+
+                <!-- Length Slider -->
+                <div class="option-group">
+                    <div class="option-header">
+                        <label class="option-label" for="length-slider">Length</label>
+                        <span id="length-display" class="length-value" aria-hidden="true">16</span>
+                    </div>
+                    <input type="range" id="length-slider" class="slider" min="6" max="64" value="16"
+                        data-unit="characters" />
+                    <div class="slider-ticks" aria-hidden="true">
+                        <span>6</span>
+                        <span>16</span>
+                        <span>32</span>
+                        <span>48</span>
+                        <span>64</span>
+                    </div>
                 </div>
-                <input type="range" id="length-slider" class="slider" min="6" max="64" value="16" />
-                <div class="slider-ticks">
-                    <span>6</span>
-                    <span>20</span>
-                    <span>40</span>
-                    <span>64</span>
+
+                <!-- Character Type Toggles -->
+                <div class="option-group" role="group" aria-labelledby="include-label">
+                    <div class="option-header">
+                        <span id="include-label" class="option-label">Include</span>
+                        <span id="include-hint" class="option-hint" hidden>Keep at least one on</span>
+                    </div>
+                    <div class="toggles-grid">
+                        <label class="toggle-item">
+                            <input type="checkbox" role="switch" id="opt-uppercase" checked />
+                            <span class="toggle-switch"></span>
+                            <span class="toggle-label">Uppercase <em>A–Z</em></span>
+                        </label>
+                        <label class="toggle-item">
+                            <input type="checkbox" role="switch" id="opt-lowercase" checked />
+                            <span class="toggle-switch"></span>
+                            <span class="toggle-label">Lowercase <em>a–z</em></span>
+                        </label>
+                        <label class="toggle-item">
+                            <input type="checkbox" role="switch" id="opt-numbers" checked />
+                            <span class="toggle-switch"></span>
+                            <span class="toggle-label">Numbers <em>0–9</em></span>
+                        </label>
+                        <label class="toggle-item"
+                            title="Symbols used: ! @ # $ % ^ &amp; * ( ) - _ = + [ ] { } | ; : , . &lt; &gt; ?">
+                            <input type="checkbox" role="switch" id="opt-symbols" checked />
+                            <span class="toggle-switch"></span>
+                            <span class="toggle-label">Symbols <em>!@#$</em></span>
+                        </label>
+                    </div>
                 </div>
+
+                <!-- Avoid Ambiguous -->
+                <label class="toggle-item toggle-item--divided">
+                    <input type="checkbox" role="switch" id="opt-no-ambiguous" />
+                    <span class="toggle-switch"></span>
+                    <span class="toggle-label">Avoid ambiguous characters <em class="mono">0 O l I 1</em></span>
+                </label>
+
             </div>
 
-            <!-- Character Type Toggles -->
-            <div class="option-group">
-                <label class="option-label">Include</label>
-                <div class="toggles-grid">
+            <!-- Passphrase options -->
+            <div id="panel-passphrase" class="panel" hidden>
+
+                <!-- Word Count Slider -->
+                <div class="option-group">
+                    <div class="option-header">
+                        <label class="option-label" for="words-slider">Words</label>
+                        <span id="words-display" class="length-value" aria-hidden="true">6</span>
+                    </div>
+                    <input type="range" id="words-slider" class="slider" min="3" max="8" value="6"
+                        data-unit="words" />
+                    <div class="slider-ticks" aria-hidden="true">
+                        <span>3</span>
+                        <span>4</span>
+                        <span>5</span>
+                        <span>6</span>
+                        <span>7</span>
+                        <span>8</span>
+                    </div>
+                </div>
+
+                <!-- Separator -->
+                <div class="option-group">
+                    <span id="separator-label" class="option-label">Separator</span>
+                    <div class="segmented segmented--compact" role="radiogroup" aria-labelledby="separator-label">
+                        <label class="segment" title="Hyphen">
+                            <input type="radio" name="separator" value="-" aria-label="Hyphen" checked />
+                            <span class="sample" aria-hidden="true">a<b>-</b>b</span>
+                        </label>
+                        <label class="segment" title="Period">
+                            <input type="radio" name="separator" value="." aria-label="Period" />
+                            <span class="sample" aria-hidden="true">a<b>.</b>b</span>
+                        </label>
+                        <label class="segment" title="Underscore">
+                            <input type="radio" name="separator" value="_" aria-label="Underscore" />
+                            <span class="sample" aria-hidden="true">a<b>_</b>b</span>
+                        </label>
+                        <label class="segment" title="Space">
+                            <input type="radio" name="separator" value=" " aria-label="Space" />
+                            <span aria-hidden="true">Space</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Passphrase Toggles -->
+                <div class="toggles-grid toggles-grid--single toggles-grid--divided">
                     <label class="toggle-item">
-                        <input type="checkbox" id="opt-uppercase" checked />
+                        <input type="checkbox" role="switch" id="opt-capitalize" checked />
                         <span class="toggle-switch"></span>
-                        <span class="toggle-label">Uppercase <em>A–Z</em></span>
+                        <span class="toggle-label">Capitalize words <em>Abc</em></span>
                     </label>
                     <label class="toggle-item">
-                        <input type="checkbox" id="opt-lowercase" checked />
+                        <input type="checkbox" role="switch" id="opt-add-number" checked />
                         <span class="toggle-switch"></span>
-                        <span class="toggle-label">Lowercase <em>a–z</em></span>
-                    </label>
-                    <label class="toggle-item">
-                        <input type="checkbox" id="opt-numbers" checked />
-                        <span class="toggle-switch"></span>
-                        <span class="toggle-label">Numbers <em>0–9</em></span>
-                    </label>
-                    <label class="toggle-item">
-                        <input type="checkbox" id="opt-symbols" checked />
-                        <span class="toggle-switch"></span>
-                        <span class="toggle-label">Symbols <em>!@#$</em></span>
+                        <span class="toggle-label">Add a number <em>0–9</em></span>
                     </label>
                 </div>
-            </div>
 
-            <!-- Avoid Ambiguous -->
-            <label class="toggle-item toggle-item--inline">
-                <input type="checkbox" id="opt-no-ambiguous" />
-                <span class="toggle-switch toggle-switch--small"></span>
-                <span class="toggle-label toggle-label--muted">Avoid ambiguous characters <em>0 O l I</em></span>
-            </label>
+            </div>
 
         </div>
 
-        <!-- Generate Button -->
-        <button id="generate-btn" class="generate-btn">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-                stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="23 4 23 10 17 10" />
-                <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
-            </svg>
-            Generate
-        </button>
+        <p class="footnote">Generated on this device. Never sent or stored.</p>
 
-    </div>
+        <div id="status" class="sr-only" role="status" aria-live="polite"></div>
 
+    </main>
+
+    <script src="wordlist.js"></script>
     <script src="popup.js"></script>
 </body>
 

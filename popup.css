@@ -8,26 +8,80 @@
 }
 
 :root {
+    color-scheme: dark;
+
     --bg: #0c0c14;
     --surface: #13131e;
     --surface-2: #1b1b2a;
+    --surface-raised: #2e2e46;
     --border: rgba(255, 255, 255, 0.07);
+    --border-strong: rgba(255, 255, 255, 0.15);
+    --border-hover: #8a8ab0;
+    /* Boundaries of controls: 3:1 or better against the surfaces. */
+    --control-border: #6a6a88;
+    --track: #34344f;
     --accent: #7c3aed;
-    --accent-glow: rgba(124, 58, 237, 0.35);
     --accent-hover: #8b47f5;
+    --accent-soft: #a78bfa;
     --text: #e2e2f0;
-    --text-muted: #7878a0;
+    --text-muted: #8a8ab0;
     --text-dim: #a0a0c0;
+
+    --char-digit: var(--accent-soft);
+    --char-symbol: #f29bc4;
+
+    --selection-bg: rgba(124, 58, 237, 0.5);
+    --selection-text: #fff;
 
     --strength-weak: #ef4444;
     --strength-fair: #f97316;
     --strength-good: #eab308;
     --strength-strong: #22c55e;
     --strength-max: #6ee7b7;
+    --success-solid: #15803d;
 
     --radius-sm: 6px;
     --radius: 10px;
     --radius-lg: 14px;
+
+    /* Menlo and Consolas are the stock Mac and Windows faces; without them a
+       Mac that lacks SF Mono falls back to Courier. */
+    --font-mono: ui-monospace, 'SF Mono', Menlo, 'Cascadia Code', Consolas, 'Fira Code', monospace;
+    --thumb: 16px;
+}
+
+/* Light theme: follows the browser or system setting. Text and state
+   colours are darkened so they keep 4.5:1 on the light surfaces. */
+@media (prefers-color-scheme: light) {
+    :root {
+        color-scheme: light;
+
+        --bg: #f3f3f8;
+        --surface: #ffffff;
+        --surface-2: #e6e6f0;
+        --surface-raised: #ffffff;
+        --border: rgba(20, 20, 50, 0.1);
+        --border-strong: rgba(20, 20, 50, 0.22);
+        --border-hover: #5d5d7c;
+        --control-border: #7d7d96;
+        --track: #cfcfe0;
+        --accent-hover: #6d28d9;
+        --accent-soft: #6d28d9;
+        --text: #17172b;
+        --text-muted: #5d5d7c;
+        --text-dim: #4b4b68;
+
+        --char-symbol: #be185d;
+
+        --selection-bg: rgba(124, 58, 237, 0.22);
+        --selection-text: #17172b;
+
+        --strength-weak: #b91c1c;
+        --strength-fair: #c2410c;
+        --strength-good: #8a5300;
+        --strength-strong: #166534;
+        --strength-max: #047857;
+    }
 }
 
 /* ── Body & App Shell ─────────────────────────────────────── */
@@ -39,6 +93,20 @@ body {
     font-size: 13px;
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+    background: var(--selection-bg);
+    color: var(--selection-text);
+}
+
+:focus-visible {
+    outline: 2px solid var(--accent-soft);
+    outline-offset: 2px;
+}
+
+button {
+    font: inherit;
 }
 
 .app {
@@ -75,73 +143,106 @@ body {
     color: var(--text);
 }
 
+.footnote {
+    font-size: 11px;
+    color: var(--text-muted);
+    text-align: center;
+}
+
 /* ── Password Box ─────────────────────────────────────────── */
+.result {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
 .password-box {
     display: flex;
     align-items: center;
     gap: 8px;
     background: var(--surface);
-    border: 1px solid var(--border);
+    border: 1px solid rgba(124, 58, 237, 0.25);
     border-radius: var(--radius);
-    padding: 12px 12px 12px 14px;
-    min-height: 52px;
-    transition: border-color 0.2s;
-}
-
-.password-box:has(.password-text:not(.placeholder)) {
-    border-color: rgba(124, 58, 237, 0.25);
+    padding: 12px 10px 12px 14px;
+    /* A fixed height for both modes: room for three lines at the large size
+       or four at the small one, which covers the longest passphrase. The
+       controls below never move while a slider is dragged or the type is
+       switched. popup.js picks the text size that fits. */
+    min-height: 102px;
 }
 
 .password-text {
     flex: 1;
-    font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', 'Consolas', monospace;
-    font-size: 13.5px;
+    min-width: 0;
+    font-family: var(--font-mono);
     font-weight: 500;
     letter-spacing: 0.5px;
     color: var(--text);
     word-break: break-all;
-    line-height: 1.4;
     user-select: all;
+    /* Clicking the result copies it. */
+    cursor: copy;
 }
 
-.password-text.placeholder {
-    color: var(--text-muted);
-    font-family: inherit;
+/* Passphrases wrap between words (popup.js adds the break points). */
+.result[data-mode="passphrase"] .password-text {
+    word-break: normal;
+    overflow-wrap: anywhere;
+}
+
+/* popup.js sets the largest size that fits the box; "xl" is only used
+   when the whole result fits on one line. */
+.password-text[data-size="xl"] {
+    font-size: 22px;
+    line-height: 1.3;
+}
+
+.password-text[data-size="lg"] {
+    font-size: 18px;
+    line-height: 1.35;
+}
+
+.password-text[data-size="md"] {
+    font-size: 15px;
+    line-height: 1.45;
+}
+
+.password-text[data-size="sm"] {
     font-size: 13px;
-    font-weight: 400;
-    letter-spacing: 0;
+    line-height: 1.45;
 }
 
-.copy-btn {
+.password-text .digit {
+    color: var(--char-digit);
+}
+
+.password-text .symbol {
+    color: var(--char-symbol);
+}
+
+.icon-btn {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 28px;
-    height: 28px;
+    width: 32px;
+    height: 32px;
     border-radius: var(--radius-sm);
     background: transparent;
     border: 1px solid var(--border);
     color: var(--text-dim);
     cursor: pointer;
     flex-shrink: 0;
-    transition: background 0.15s, color 0.15s, border-color 0.15s;
+    transition: background 0.15s, color 0.15s, border-color 0.15s, transform 0.1s;
 }
 
-.copy-btn:hover:not(:disabled) {
+.icon-btn:hover {
     background: var(--surface-2);
     color: var(--text);
-    border-color: rgba(255, 255, 255, 0.15);
+    border-color: var(--border-strong);
 }
 
-.copy-btn:disabled {
-    opacity: 0.3;
-    cursor: default;
-}
-
-.copy-btn.copied {
-    background: rgba(34, 197, 94, 0.12);
-    border-color: rgba(34, 197, 94, 0.3);
-    color: #22c55e;
+.icon-btn:active {
+    transform: scale(0.94);
 }
 
 /* ── Strength Bar ─────────────────────────────────────────── */
@@ -154,7 +255,7 @@ body {
 .strength-bar {
     flex: 1;
     height: 4px;
-    background: var(--surface-2);
+    background: var(--track);
     border-radius: 99px;
     overflow: hidden;
 }
@@ -167,15 +268,34 @@ body {
         background 0.35s ease;
 }
 
-.strength-label {
+.strength-text {
+    display: flex;
+    align-items: baseline;
+    justify-content: flex-end;
+    gap: 6px;
+    /* Fixed, so the bar keeps its length when the label changes. */
+    width: 112px;
     font-size: 11px;
+    white-space: nowrap;
+    cursor: help;
+}
+
+/* Passphrases also show their character count. */
+.result[data-mode="passphrase"] .strength-text {
+    width: 172px;
+}
+
+.strength-label {
     font-weight: 600;
     letter-spacing: 0.4px;
     text-transform: uppercase;
     color: var(--text-muted);
-    min-width: 44px;
-    text-align: right;
     transition: color 0.3s;
+}
+
+.strength-bits {
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
 }
 
 /* Strength states */
@@ -224,6 +344,46 @@ body {
     color: var(--strength-max);
 }
 
+/* ── Primary Button (Copy) ────────────────────────────────── */
+.primary-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    width: 100%;
+    padding: 12px;
+    border-radius: var(--radius);
+    /* Every stop keeps white text above 4.5:1. */
+    background: linear-gradient(135deg, #5b21b6 0%, var(--accent) 60%, var(--accent-hover) 100%);
+    color: #fff;
+    font-size: 13.5px;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+    border: none;
+    cursor: pointer;
+    transition: filter 0.15s, transform 0.1s;
+}
+
+.primary-btn:hover {
+    filter: brightness(1.1);
+}
+
+.primary-btn:active {
+    transform: scale(0.98);
+    filter: brightness(0.95);
+}
+
+.primary-btn[data-state="copied"] {
+    background: var(--success-solid);
+}
+
+.primary-btn[data-state="failed"] {
+    background: var(--surface-2);
+    color: var(--text);
+    box-shadow: inset 0 0 0 1px var(--strength-weak);
+    font-weight: 500;
+}
+
 /* ── Options Panel ────────────────────────────────────────── */
 .options {
     display: flex;
@@ -235,15 +395,97 @@ body {
     padding: 14px;
 }
 
+.panel {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
 .option-group {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 6px;
+}
+
+/* ── Segmented Control (type, separator) ──────────────────── */
+.segmented {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 2px;
+    padding: 3px;
+    background: var(--surface-2);
+    border-radius: 9px;
+}
+
+.segmented--header {
+    width: 190px;
+    margin-left: auto;
+}
+
+.segment {
+    position: relative;
+    cursor: pointer;
+    user-select: none;
+}
+
+.segment input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.segment span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 28px;
+    border-radius: var(--radius-sm);
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--text-dim);
+    transition: background 0.15s, color 0.15s;
+}
+
+/* Separator samples: the separator itself is tinted like in the result. */
+.segment span.sample {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    white-space: pre;
+}
+
+.segment span.sample b {
+    font-weight: 700;
+    color: var(--char-symbol);
+}
+
+.segment:hover span {
+    color: var(--text);
+}
+
+.segment input:checked+span {
+    background: var(--surface-raised);
+    box-shadow: inset 0 0 0 1px var(--control-border);
+    color: var(--text);
+    font-weight: 600;
+}
+
+.segment input:focus-visible+span {
+    outline: 2px solid var(--accent-soft);
+    outline-offset: 1px;
+}
+
+.segmented--compact {
+    margin-top: 2px;
 }
 
 .option-header {
     display: flex;
-    align-items: center;
+    align-items: baseline;
     justify-content: space-between;
 }
 
@@ -255,10 +497,15 @@ body {
     color: var(--text-muted);
 }
 
+.option-hint {
+    font-size: 11px;
+    color: var(--strength-fair);
+}
+
 .length-value {
     font-size: 13px;
     font-weight: 700;
-    color: var(--accent-hover);
+    color: var(--accent-soft);
     font-variant-numeric: tabular-nums;
     min-width: 24px;
     text-align: right;
@@ -266,58 +513,120 @@ body {
 
 /* ── Range Slider ─────────────────────────────────────────── */
 .slider {
+    /* Where the thumb's centre sits along the track, from --p (0 to 1). */
+    --fill: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--p, 0));
+
     -webkit-appearance: none;
     appearance: none;
+    display: block;
     width: 100%;
+    height: 20px;
+    background: transparent;
+    cursor: pointer;
+}
+
+.slider:focus-visible {
+    outline: none;
+}
+
+.slider::-webkit-slider-runnable-track {
     height: 4px;
     border-radius: 99px;
-    background: var(--surface-2);
-    outline: none;
-    cursor: pointer;
+    background: linear-gradient(to right,
+            var(--accent) var(--fill),
+            var(--track) var(--fill));
 }
 
 .slider::-webkit-slider-thumb {
     -webkit-appearance: none;
     appearance: none;
-    width: 16px;
-    height: 16px;
+    width: var(--thumb);
+    height: var(--thumb);
+    margin-top: -6px;
     border-radius: 50%;
     background: var(--accent);
     border: 2px solid #fff;
-    box-shadow: 0 0 0 0 var(--accent-glow);
+    /* Keeps the white ring readable on the light theme's white card. */
+    box-shadow: 0 1px 3px rgba(10, 10, 30, 0.4);
     cursor: pointer;
-    transition: box-shadow 0.2s, transform 0.2s;
+    transition: transform 0.2s;
 }
 
 .slider::-webkit-slider-thumb:hover {
-    box-shadow: 0 0 0 6px var(--accent-glow);
-    transform: scale(1.1);
+    transform: scale(1.15);
 }
 
 .slider::-webkit-slider-thumb:active {
     transform: scale(0.95);
 }
 
+.slider:focus-visible::-webkit-slider-thumb {
+    box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent-soft);
+}
+
+.slider::-moz-range-track {
+    height: 4px;
+    border-radius: 99px;
+    background: var(--track);
+}
+
+.slider::-moz-range-progress {
+    height: 4px;
+    border-radius: 99px;
+    background: var(--accent);
+}
+
+.slider::-moz-range-thumb {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 2px solid #fff;
+    cursor: pointer;
+}
+
+.slider:focus-visible::-moz-range-thumb {
+    box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent-soft);
+}
+
+/* Tick labels sit under the thumb position for their value; popup.js
+   sets --at to (value - min) / (max - min) for each one. */
 .slider-ticks {
-    display: flex;
-    justify-content: space-between;
-    font-size: 10px;
+    position: relative;
+    height: 16px;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
     color: var(--text-muted);
-    margin-top: -2px;
-    padding: 0 1px;
+}
+
+.slider-ticks span {
+    position: absolute;
+    top: 0;
+    left: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--at, 0));
+    transform: translateX(-50%);
+    /* Clickable presets: the padding widens the target. */
+    padding: 0 6px 2px;
+    cursor: pointer;
+    transition: color 0.15s;
+}
+
+.slider-ticks span:hover {
+    color: var(--text);
 }
 
 /* ── Toggle Switches ──────────────────────────────────────── */
 .toggles-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 8px 12px;
+    gap: 0 12px;
 }
 
 .toggle-item {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 8px;
+    min-height: 28px;
     cursor: pointer;
     user-select: none;
 }
@@ -336,7 +645,7 @@ body {
     height: 18px;
     background: var(--surface-2);
     border-radius: 99px;
-    border: 1px solid var(--border);
+    border: 1px solid var(--control-border);
     position: relative;
     transition: background 0.2s, border-color 0.2s;
 }
@@ -353,9 +662,18 @@ body {
     transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), background 0.2s;
 }
 
+.toggle-item:hover .toggle-switch {
+    border-color: var(--border-hover);
+}
+
 .toggle-item input:checked~.toggle-switch {
     background: var(--accent);
     border-color: var(--accent);
+}
+
+.toggle-item:hover input:checked~.toggle-switch {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
 }
 
 .toggle-item input:checked~.toggle-switch::after {
@@ -363,10 +681,15 @@ body {
     background: #fff;
 }
 
+.toggle-item input:focus-visible~.toggle-switch {
+    outline: 2px solid var(--accent-soft);
+    outline-offset: 2px;
+}
+
 .toggle-label {
     font-size: 12.5px;
     color: var(--text);
-    line-height: 1;
+    line-height: 1.2;
 }
 
 .toggle-label em {
@@ -376,77 +699,126 @@ body {
     margin-left: 2px;
 }
 
-/* Inline variant (for "avoid ambiguous") */
-.toggle-item--inline {
+/* Look-alike characters are only tellable apart in a monospace face. */
+.toggle-label em.mono {
+    font-family: var(--font-mono);
+}
+
+.toggles-grid--single {
+    grid-template-columns: 1fr;
+}
+
+/* Divider variants: a rule above the last row of a panel */
+.toggle-item--divided,
+.toggles-grid--divided {
     border-top: 1px solid var(--border);
-    padding-top: 12px;
-    margin-top: -2px;
-}
-
-.toggle-switch--small {
-    width: 28px;
-    height: 16px;
-}
-
-.toggle-switch--small::after {
-    width: 10px;
-    height: 10px;
-}
-
-.toggle-item input:checked~.toggle-switch--small::after {
-    transform: translateX(12px);
-}
-
-.toggle-label--muted {
-    color: var(--text-dim);
-    font-size: 12px;
-}
-
-/* ── Generate Button ──────────────────────────────────────── */
-.generate-btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-    width: 100%;
-    padding: 12px;
-    border-radius: var(--radius);
-    background: linear-gradient(135deg, #5b21b6 0%, var(--accent) 60%, #9d5ffa 100%);
-    color: #fff;
-    font-size: 13.5px;
-    font-weight: 600;
-    letter-spacing: 0.2px;
-    border: none;
-    cursor: pointer;
-    position: relative;
-    overflow: hidden;
-    transition: opacity 0.15s, transform 0.1s, box-shadow 0.2s;
-    box-shadow: 0 4px 20px rgba(124, 58, 237, 0.3);
-}
-
-.generate-btn::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: rgba(255, 255, 255, 0);
-    transition: background 0.15s;
-}
-
-.generate-btn:hover {
-    opacity: 0.92;
-    box-shadow: 0 6px 28px rgba(124, 58, 237, 0.45);
-}
-
-.generate-btn:active {
-    transform: scale(0.98);
-    box-shadow: 0 2px 12px rgba(124, 58, 237, 0.25);
-}
-
-.generate-btn:active::after {
-    background: rgba(255, 255, 255, 0.08);
+    padding-top: 10px;
+    margin-top: -4px;
 }
 
 /* ── Utilities ────────────────────────────────────────────── */
-.hidden {
+.hidden,
+[hidden] {
     display: none !important;
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    *,
+    *::before,
+    *::after {
+        transition-duration: 0.01ms !important;
+    }
+
+    .slider::-webkit-slider-thumb {
+        transition: none;
+    }
+}
+
+/* Windows contrast themes: backgrounds are replaced, so every state that
+   was carried by a fill is restated with system colours. */
+@media (forced-colors: active) {
+
+    .toggle-switch,
+    .toggle-switch::after,
+    .segment span,
+    .strength-bar,
+    .strength-fill,
+    .slider::-webkit-slider-runnable-track,
+    .slider::-webkit-slider-thumb {
+        forced-color-adjust: none;
+    }
+
+    .toggle-switch,
+    .toggle-item:hover .toggle-switch {
+        background: Canvas;
+        border-color: ButtonText;
+    }
+
+    .toggle-switch::after {
+        background: ButtonText;
+    }
+
+    .toggle-item input:checked~.toggle-switch,
+    .toggle-item:hover input:checked~.toggle-switch {
+        background: Highlight;
+        border-color: Highlight;
+    }
+
+    .toggle-item input:checked~.toggle-switch::after {
+        background: HighlightText;
+    }
+
+    .segmented {
+        border: 1px solid ButtonText;
+    }
+
+    .segment span,
+    .segment:hover span,
+    .segment span.sample b {
+        background: Canvas;
+        color: ButtonText;
+        box-shadow: none;
+    }
+
+    .segment input:checked+span,
+    .segment input:checked+span b {
+        background: Highlight;
+        color: HighlightText;
+        box-shadow: none;
+    }
+
+    .strength-bar {
+        background: Canvas;
+        outline: 1px solid ButtonText;
+    }
+
+    .strength-fill[data-level] {
+        background: Highlight;
+    }
+
+    .slider::-webkit-slider-runnable-track {
+        background: linear-gradient(to right,
+                Highlight var(--fill),
+                GrayText var(--fill));
+    }
+
+    .slider::-webkit-slider-thumb {
+        background: Highlight;
+        border-color: ButtonText;
+        box-shadow: none;
+    }
+
+    .primary-btn {
+        border: 1px solid ButtonText;
+    }
 }
