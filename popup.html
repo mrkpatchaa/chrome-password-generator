@@ -63,12 +63,21 @@
                 <div class="strength-bar" aria-hidden="true">
                     <div id="strength-fill" class="strength-fill"></div>
                 </div>
-                <span class="strength-text"
-                    title="Bits measure how hard the result is to guess. Each extra bit doubles the number of guesses needed.">
+                <button id="strength-btn" class="strength-text" type="button" popovertarget="strength-help"
+                    title="What the strength figure means">
                     <span class="sr-only">Strength: </span>
                     <span id="strength-label" class="strength-label">—</span>
                     <span id="strength-bits" class="strength-bits"></span>
-                </span>
+                    <span class="help-mark" aria-hidden="true">?</span>
+                    <span class="sr-only">. What this means</span>
+                </button>
+            </div>
+
+            <div id="strength-help" class="help-popover" popover>
+                <p><strong>Bits</strong> measure how hard this is to guess. Each extra bit doubles the number
+                    of guesses needed.</p>
+                <p>Under 56 bits is weak for an account. Past 128, a longer one is no harder to break in
+                    practice, so the bar is full there.</p>
             </div>
         </section>
 
@@ -97,6 +106,7 @@
                 <div class="option-group">
                     <div class="option-header">
                         <label class="option-label" for="length-slider">Length</label>
+                        <span id="length-note" class="option-note"></span>
                         <input type="number" id="length-number" class="length-input" min="6" max="64" step="1"
                             value="20" inputmode="numeric" aria-label="Length in characters"
                             title="Type an exact length" />
@@ -116,7 +126,7 @@
                 <div class="option-group" role="group" aria-labelledby="include-label">
                     <div class="option-header">
                         <span id="include-label" class="option-label">Include</span>
-                        <span id="include-hint" class="option-hint" hidden>Keep at least one on</span>
+                        <span id="include-hint" class="option-note" data-tone="warn"></span>
                     </div>
                     <div class="toggles-grid">
                         <label class="toggle-item">
@@ -137,14 +147,15 @@
                         <label class="toggle-item">
                             <input type="checkbox" role="switch" id="opt-symbols" checked />
                             <span class="toggle-switch"></span>
-                            <span class="toggle-label">Symbols <em>!@#$</em></span>
+                            <span class="toggle-label">Symbols <em id="symbols-sample">!@#$</em></span>
                         </label>
                     </div>
 
                     <!-- Editable, for sites that refuse some symbols -->
                     <label class="field">
-                        <span class="field-label">Symbol set</span>
+                        <span class="field-label">Use only</span>
                         <input type="text" id="symbols-input" class="field-input" spellcheck="false"
+                            aria-label="Use only these symbols"
                             autocomplete="off" autocapitalize="off" maxlength="40"
                             title="Delete the symbols a site does not accept" />
                     </label>
@@ -166,6 +177,7 @@
                 <div class="option-group">
                     <div class="option-header">
                         <label class="option-label" for="words-slider">Words</label>
+                        <span id="words-note" class="option-note"></span>
                         <span id="words-display" class="length-value" aria-hidden="true">6</span>
                     </div>
                     <input type="range" id="words-slider" class="slider" min="3" max="8" value="6"
@@ -224,7 +236,7 @@
         <footer class="footer">
             <p class="footnote">Generated on this device. Never sent or stored.</p>
             <button id="reset-btn" class="text-btn" type="button" aria-label="Reset options to the defaults"
-                title="Reset options to the defaults" hidden>Reset</button>
+                title="Reset options to the defaults" disabled>Reset</button>
         </footer>
 
         <div id="status" class="sr-only" role="status" aria-live="polite"></div>

@@ -149,18 +149,15 @@ button {
     gap: 8px;
 }
 
-/* On its own, the note sits in the middle. */
-.footer:has(.text-btn[hidden]) {
-    justify-content: center;
-}
-
 .footnote {
     font-size: 11px;
     color: var(--text-muted);
 }
 
 .text-btn {
-    padding: 2px 4px;
+    /* A 24px target that takes no more room than its text. */
+    padding: 4px 6px;
+    margin: -4px -6px -4px 0;
     border: none;
     border-radius: 4px;
     background: none;
@@ -174,6 +171,11 @@ button {
 
 .text-btn:hover {
     color: var(--text);
+}
+
+/* Nothing to reset: the slot stays, so the footer does not shift. */
+.text-btn:disabled {
+    visibility: hidden;
 }
 
 /* ── Password Box ─────────────────────────────────────────── */
@@ -206,6 +208,8 @@ button {
     letter-spacing: 0.5px;
     color: var(--text);
     word-break: break-all;
+    /* Runs of punctuation have no break points of their own. */
+    line-break: anywhere;
     user-select: all;
     /* Clicking the result copies it. */
     cursor: copy;
@@ -214,7 +218,16 @@ button {
 /* Passphrases wrap between words (popup.js adds the break points). */
 .result[data-mode="passphrase"] .password-text {
     word-break: normal;
+    line-break: auto;
     overflow-wrap: anywhere;
+}
+
+.password-box {
+    transition: border-color 0.15s;
+}
+
+.password-box:has(.password-text:hover) {
+    border-color: var(--accent-soft);
 }
 
 /* popup.js sets the largest size that fits the box; "xl" is only used
@@ -255,7 +268,7 @@ button {
     height: 32px;
     border-radius: var(--radius-sm);
     background: transparent;
-    border: 1px solid var(--border);
+    border: 1px solid var(--control-border);
     color: var(--text-dim);
     cursor: pointer;
     flex-shrink: 0;
@@ -265,7 +278,7 @@ button {
 .icon-btn:hover:not(:disabled) {
     background: var(--surface-2);
     color: var(--text);
-    border-color: var(--border-strong);
+    border-color: var(--border-hover);
 }
 
 .icon-btn:active:not(:disabled) {
@@ -273,7 +286,7 @@ button {
 }
 
 .icon-btn:disabled {
-    opacity: 0.35;
+    opacity: 0.5;
     cursor: default;
 }
 
@@ -286,16 +299,20 @@ button {
 }
 
 /* ── Strength Bar ─────────────────────────────────────────── */
+/* The bar keeps one length whatever the label says: the label's column is
+   fixed, and the label sits at its right-hand end. */
 .strength-row {
-    display: flex;
+    display: grid;
+    grid-template-columns: 1fr 156px;
     align-items: center;
     gap: 10px;
 }
 
 .strength-bar {
-    flex: 1;
-    height: 4px;
+    height: 6px;
     background: var(--track);
+    /* The outline shows where the scale ends; the fill covers it. */
+    box-shadow: inset 0 0 0 1px var(--control-border);
     border-radius: 99px;
     overflow: hidden;
 }
@@ -308,21 +325,64 @@ button {
         background 0.35s ease;
 }
 
+/* A button: it opens the explanation of the figure. */
 .strength-text {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     justify-content: flex-end;
     gap: 6px;
-    /* Fixed, so the bar keeps its length when the label changes. */
-    width: 142px;
+    justify-self: end;
+    /* A 24px target that takes no more room than its text. */
+    padding: 4px 2px;
+    margin: -4px -2px;
+    border: none;
+    border-radius: 4px;
+    background: none;
+    color: inherit;
     font-size: 11px;
     white-space: nowrap;
     cursor: help;
 }
 
-/* Passphrases also show their character count. */
-.result[data-mode="passphrase"] .strength-text {
-    width: 200px;
+.help-mark {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    height: 14px;
+    border: 1px solid var(--control-border);
+    border-radius: 50%;
+    color: var(--text-muted);
+    font-size: 9.5px;
+    font-weight: 700;
+    line-height: 1;
+    transition: color 0.15s, border-color 0.15s;
+}
+
+.strength-text:hover .help-mark,
+.strength-row:has(+ .help-popover:popover-open) .help-mark {
+    border-color: var(--border-hover);
+    color: var(--text);
+}
+
+/* The explanation floats over the controls below; popup.js places it. */
+.help-popover {
+    inset: auto 16px;
+    top: var(--help-top, 170px);
+    width: auto;
+    margin: 0;
+    padding: 10px 12px;
+    border: 1px solid var(--control-border);
+    border-radius: var(--radius);
+    background: var(--surface-raised);
+    color: var(--text);
+    font-size: 12px;
+    line-height: 1.45;
+    box-shadow: 0 8px 24px rgba(5, 5, 20, 0.35);
+}
+
+.help-popover p+p {
+    margin-top: 6px;
 }
 
 .strength-label {
@@ -401,12 +461,12 @@ button {
 }
 
 .primary-btn:hover {
-    filter: brightness(1.1);
+    filter: brightness(0.92);
 }
 
 .primary-btn:active {
     transform: scale(0.98);
-    filter: brightness(0.95);
+    filter: brightness(0.85);
 }
 
 .primary-btn[data-state="copied"] {
@@ -533,8 +593,23 @@ button {
     color: var(--text-muted);
 }
 
-.option-hint {
+/* A short note beside an option's heading: advice, or a fact such as the
+   character count. It never changes the height of the row. */
+.option-note {
+    flex: 1;
+    min-width: 0;
+    margin: 0 8px;
     font-size: 11px;
+    color: var(--text-muted);
+    text-align: right;
+    white-space: nowrap;
+}
+
+.option-note:last-child {
+    margin-right: 0;
+}
+
+.option-note[data-tone="warn"] {
     color: var(--strength-fair);
 }
 
@@ -627,12 +702,16 @@ button {
     outline: none;
 }
 
+/* The unfilled part is an outlined tube, so the end of the range shows
+   (3:1) without competing with the fill. */
 .slider::-webkit-slider-runnable-track {
     height: 4px;
+    border: 1px solid transparent;
     border-radius: 99px;
-    background: linear-gradient(to right,
-            var(--accent) var(--fill),
-            var(--track) var(--fill));
+    background:
+        linear-gradient(to right, var(--accent) var(--fill), transparent var(--fill)) border-box,
+        linear-gradient(var(--track), var(--track)) padding-box,
+        linear-gradient(var(--control-border), var(--control-border)) border-box;
 }
 
 .slider::-webkit-slider-thumb {
@@ -664,12 +743,13 @@ button {
 
 .slider::-moz-range-track {
     height: 4px;
+    border: 1px solid var(--control-border);
     border-radius: 99px;
     background: var(--track);
 }
 
 .slider::-moz-range-progress {
-    height: 4px;
+    height: 6px;
     border-radius: 99px;
     background: var(--accent);
 }
@@ -702,8 +782,11 @@ button {
     top: 0;
     left: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--at, 0));
     transform: translateX(-50%);
-    /* Clickable presets: the padding widens the target. */
-    padding: 0 6px 2px;
+    /* Clickable presets: the padding makes a 24px target, which reaches
+       into the gap below instead of adding height. */
+    min-width: 24px;
+    padding: 0 6px 8px;
+    text-align: center;
     cursor: pointer;
     transition: color 0.15s;
 }
@@ -895,9 +978,21 @@ button {
         box-shadow: none;
     }
 
+    /* The mark inside a sample takes the segment's colours. */
+    .segment span.sample b,
+    .segment input:checked+span b {
+        background: transparent;
+    }
+
     .strength-bar {
         background: Canvas;
+        box-shadow: none;
         outline: 1px solid ButtonText;
+    }
+
+    /* GrayText already says "disabled". */
+    .field:has(.field-input:disabled) {
+        opacity: 1;
     }
 
     .strength-fill[data-level] {

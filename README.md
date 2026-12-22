@@ -5,18 +5,18 @@ A minimal, privacy-first Chrome extension for generating secure passwords and pa
 ## Features
 
 - **Cryptographically secure** — uses `crypto.getRandomValues()` with rejection sampling to eliminate modulo bias
-- **Entropy-based strength meter** — exact bit-entropy, counting only the passwords the generator can actually produce, shown in bits next to the label; the bar fills at 128 bits, past which a longer result is no harder to break in practice
+- **Entropy-based strength meter** — exact bit-entropy, counting only the passwords the generator can actually produce, shown in bits next to the label; the bar fills at 128 bits, past which a longer result is no harder to break in practice. Click the figure for a two-line explanation; a weak setting gets a note beside the control that fixes it
 - **Guaranteed character coverage** — at least one character from every enabled set, with every valid password equally likely (uniform draws, redrawn until every set is present)
 - **Passphrase mode** — 3 to 8 words (6 by default, as in the EFF's dice instructions) picked from the EFF long word list (7,776 words, about 12.9 bits each), with a choice of separator, optional capitals and an optional digit
 - **Configurable length** — 6 to 64 characters, by slider, by typing an exact number, or by clicking a preset under the slider
 - **Character set toggles** — Uppercase (A–Z), Lowercase (a–z), Numbers (0–9), Symbols (!@#$…)
-- **Editable symbol set** — delete the symbols a site refuses; the strength figure follows
+- **Editable symbol set** — delete the symbols a site refuses; the strength figure follows. Anything that is not a symbol is left out, with a note saying so, and a pool of a single character is refused
 - **Avoid ambiguous characters** — optionally strips `0 O l I 1` to prevent misreading
-- **One-click copy** — Copy is the main button and has focus when the popup opens, so Enter copies; clicking the result copies it too. No clipboard permission is needed because every copy starts from a click or key press
+- **One-click copy** — Copy is the main button and has focus when the popup opens, so Enter copies; clicking the result copies it too. The button reads Copied for as long as the result on screen is the one on the clipboard, and "Copy new password" once it is not. No clipboard permission is needed because every copy starts from a click or key press
 - **Readable passwords** — digits and symbols are tinted so `0` and `O` are easy to tell apart, and the text is shown as large as fits
 - **Light and dark** — follows the browser or system colour scheme
-- **Remembers your options** — length, toggles and symbol set are kept in the popup's own `localStorage`, with a Reset link to go back to the defaults; the password itself is never stored
-- **Previous result** — step back through the last ten results of the session; they are held in memory only and gone when the popup closes
+- **Remembers your options** — length, toggles and symbol set are kept in the popup's own `localStorage`, with a Reset link that puts the type on screen back to its defaults; the password itself is never stored
+- **Previous result** — step back through the last ten results, each with the options it was made with (so it also undoes Reset). Nothing is dropped on the way: stepping back far enough comes round to the newest again. Passwords and passphrases keep separate histories, so a look at the other type loses nothing. All of it is held in memory only and gone when the popup closes
 - **Keyboard friendly** — Enter or Ctrl/Cmd+C copies, R generates a new one; every control is reachable with Tab and shows a focus ring
 - **Accessible** — screen-reader names and announcements, AA text contrast in both themes, Windows contrast themes, reduced motion
 

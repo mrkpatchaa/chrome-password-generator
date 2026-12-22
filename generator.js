@@ -17,6 +17,10 @@ const SETS = ['uppercase', 'lowercase', 'numbers', 'symbols'];
 // Ambiguous characters to optionally strip
 const AMBIGUOUS = /[0OlI1]/g;
 
+// The fewest different characters a password can be drawn from. A pool of
+// one can only ever produce one password.
+const MIN_POOL = 2;
+
 // ── Secure Random ──────────────────────────────────────────
 /**
  * Returns a cryptographically secure integer in [0, max).
@@ -64,6 +68,11 @@ function activeSets(opts) {
     .filter(Boolean);
 }
 
+/** How many different characters the options draw from. */
+function poolSize(opts) {
+  return activeSets(opts).join('').length;
+}
+
 /**
  * Draws every character uniformly from the whole pool and keeps the first
  * draw that has at least one character from every enabled set. Every valid
@@ -72,9 +81,8 @@ function activeSets(opts) {
  */
 function generatePassword(length, opts) {
   const required = activeSets(opts);
-  if (required.length === 0 || length < required.length) return null;
-
   const charset = required.join('');
+  if (charset.length < MIN_POOL || length < required.length) return null;
 
   for (;;) {
     const chars = [];
@@ -176,10 +184,12 @@ if (typeof module !== 'undefined') {
   module.exports = {
     CHARS,
     SETS,
+    MIN_POOL,
     ENOUGH_BITS,
     secureRandInt,
     cleanSymbols,
     activeSets,
+    poolSize,
     generatePassword,
     generatePassphraseWords,
     strengthFromEntropy,

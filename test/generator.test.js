@@ -109,6 +109,12 @@ test('generatePassword returns null when it has nothing to draw from', () => {
   assert.equal(generatePassword(3, ALL), null);
 });
 
+test('generatePassword refuses a pool of one character (regression)', () => {
+  // Symbols alone with the set cut down to "!" used to give "!!!!…", 0 bits.
+  assert.equal(generatePassword(20, { symbols: true, symbolSet: '!' }), null);
+  assert.match(generatePassword(20, { symbols: true, symbolSet: '!?' }), /^[!?]{20}$/);
+});
+
 test('passwordEntropy counts exactly the passwords that can be produced', () => {
   // One set: every string qualifies.
   close(passwordEntropy(6, { numbers: true }), 6 * Math.log2(10));
