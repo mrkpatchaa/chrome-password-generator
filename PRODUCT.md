@@ -20,7 +20,7 @@ PassGen is a Chrome extension (Manifest V3) that generates secure passwords and 
 
 ## Positioning
 
-Privacy-first and minimal: no permissions, no network requests, no tracking, no dependencies, no build step. Everything runs locally in the popup and can be read in four plain files.
+Privacy-first and minimal: no permissions, no network requests, no tracking, no dependencies, no build step. Everything runs locally in the popup and can be read in a handful of plain files.
 
 ## Operating Context
 
@@ -30,11 +30,11 @@ Privacy-first and minimal: no permissions, no network requests, no tracking, no 
 
 ## Capabilities and Constraints
 
-- Passwords: 6 to 64 characters; uppercase, lowercase, numbers and symbols toggles; option to avoid ambiguous characters (`0 O l I 1`); at least one character from every enabled set.
+- Passwords: 6 to 64 characters; uppercase, lowercase, numbers and symbols toggles; an editable symbol set; option to avoid ambiguous characters (`0 O l I 1`); at least one character from every enabled set.
 - Passphrases: 3 to 8 words from the EFF long word list (7,776 words), with a separator choice, optional capitals and an optional digit.
 - Randomness comes only from `crypto.getRandomValues()` with rejection sampling.
-- Strength is an entropy estimate in bits, with five labels: Weak, Fair, Good, Strong, Max (thresholds in the README).
-- The mode and option choices are remembered in the popup's `localStorage`. The generated result is never stored.
+- Strength is the exact entropy in bits, with five labels: Weak, Fair, Good, Strong, Very strong (thresholds in the README). The meter is full at 128 bits.
+- The mode and option choices are remembered in the popup's `localStorage`. The generated result is never stored; the last ten results of a session can be stepped back through from memory only.
 - Constraints: no permissions in the manifest, no network access, no third-party code, no build step, plain HTML, CSS and JavaScript.
 - Terminology: "password", "passphrase", "strength", "bits".
 

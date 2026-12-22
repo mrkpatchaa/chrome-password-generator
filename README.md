@@ -5,28 +5,32 @@ A minimal, privacy-first Chrome extension for generating secure passwords and pa
 ## Features
 
 - **Cryptographically secure** — uses `crypto.getRandomValues()` with rejection sampling to eliminate modulo bias
-- **Entropy-based strength meter** — exact bit-entropy, counting only the passwords the generator can actually produce, shown in bits next to the label
+- **Entropy-based strength meter** — exact bit-entropy, counting only the passwords the generator can actually produce, shown in bits next to the label; the bar fills at 128 bits, past which a longer result is no harder to break in practice
 - **Guaranteed character coverage** — at least one character from every enabled set, with every valid password equally likely (uniform draws, redrawn until every set is present)
 - **Passphrase mode** — 3 to 8 words (6 by default, as in the EFF's dice instructions) picked from the EFF long word list (7,776 words, about 12.9 bits each), with a choice of separator, optional capitals and an optional digit
-- **Configurable length** — 6 to 64 characters via slider
+- **Configurable length** — 6 to 64 characters, by slider, by typing an exact number, or by clicking a preset under the slider
 - **Character set toggles** — Uppercase (A–Z), Lowercase (a–z), Numbers (0–9), Symbols (!@#$…)
+- **Editable symbol set** — delete the symbols a site refuses; the strength figure follows
 - **Avoid ambiguous characters** — optionally strips `0 O l I 1` to prevent misreading
 - **One-click copy** — Copy is the main button and has focus when the popup opens, so Enter copies; clicking the result copies it too. No clipboard permission is needed because every copy starts from a click or key press
 - **Readable passwords** — digits and symbols are tinted so `0` and `O` are easy to tell apart, and the text is shown as large as fits
 - **Light and dark** — follows the browser or system colour scheme
-- **Remembers your options** — length and toggles are kept in the popup's own `localStorage`; the password itself is never stored
+- **Remembers your options** — length, toggles and symbol set are kept in the popup's own `localStorage`, with a Reset link to go back to the defaults; the password itself is never stored
+- **Previous result** — step back through the last ten results of the session; they are held in memory only and gone when the popup closes
 - **Keyboard friendly** — Enter or Ctrl/Cmd+C copies, R generates a new one; every control is reachable with Tab and shows a focus ring
 - **Accessible** — screen-reader names and announcements, AA text contrast in both themes, Windows contrast themes, reduced motion
 
 ## Strength Levels
 
-| Label  | Min Entropy |
-|--------|-------------|
-| Weak   | < 40 bits   |
-| Fair   | ≥ 40 bits   |
-| Good   | ≥ 56 bits   |
-| Strong | ≥ 72 bits   |
-| Max    | ≥ 96 bits   |
+| Label       | Min Entropy |
+|-------------|-------------|
+| Weak        | < 40 bits   |
+| Fair        | ≥ 40 bits   |
+| Good        | ≥ 56 bits   |
+| Strong      | ≥ 72 bits   |
+| Very strong | ≥ 96 bits   |
+
+The bar's length follows the bits and is full at 128.
 
 ## Installation (unpacked)
 
@@ -37,6 +41,14 @@ A minimal, privacy-first Chrome extension for generating secure passwords and pa
 5. The PassGen icon appears in the toolbar — click it to open the popup.
 
 > No build step required. All files are plain HTML, CSS, and JavaScript.
+
+## Tests
+
+```
+node --test
+```
+
+The generator and the strength maths are covered with Node's built-in test runner (Node 20 or later); there is nothing to install.
 
 ## Permissions
 
@@ -52,8 +64,11 @@ password-generator/
 ├── manifest.json       # Extension manifest (MV3)
 ├── popup.html          # Extension popup UI
 ├── popup.css           # Styles
-├── popup.js            # Password and passphrase generation, UI bindings
+├── popup.js            # The popup's interface
+├── generator.js        # Password and passphrase generation, strength maths
 ├── wordlist.js         # EFF long word list for passphrases
+├── test/
+│   └── generator.test.js
 └── icons/
     ├── icon16.png
     ├── icon48.png

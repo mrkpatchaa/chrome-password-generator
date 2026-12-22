@@ -39,6 +39,7 @@
         <section class="result" aria-label="Generated password">
             <div class="password-box">
                 <span id="password-text" class="password-text" translate="no"></span>
+                <div class="result-actions">
                 <button id="generate-btn" class="icon-btn" type="button" aria-label="Generate a new password"
                     aria-keyshortcuts="R" title="Generate a new password (R)">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -47,6 +48,15 @@
                         <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
                     </svg>
                 </button>
+                <button id="previous-btn" class="icon-btn" type="button" aria-label="Show the previous password"
+                    title="Show the previous password" disabled>
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="9 14 4 9 9 4" />
+                        <path d="M20 20v-7a4 4 0 0 0-4-4H4" />
+                    </svg>
+                </button>
+                </div>
             </div>
 
             <div class="strength-row">
@@ -87,13 +97,15 @@
                 <div class="option-group">
                     <div class="option-header">
                         <label class="option-label" for="length-slider">Length</label>
-                        <span id="length-display" class="length-value" aria-hidden="true">20</span>
+                        <input type="number" id="length-number" class="length-input" min="6" max="64" step="1"
+                            value="20" inputmode="numeric" aria-label="Length in characters"
+                            title="Type an exact length" />
                     </div>
                     <input type="range" id="length-slider" class="slider" min="6" max="64" value="20"
                         data-unit="characters" />
                     <div class="slider-ticks" aria-hidden="true">
                         <span>6</span>
-                        <span>16</span>
+                        <span>20</span>
                         <span>32</span>
                         <span>48</span>
                         <span>64</span>
@@ -122,13 +134,20 @@
                             <span class="toggle-switch"></span>
                             <span class="toggle-label">Numbers <em>0–9</em></span>
                         </label>
-                        <label class="toggle-item"
-                            title="Symbols used: ! @ # $ % ^ &amp; * ( ) - _ = + [ ] { } | ; : , . &lt; &gt; ?">
+                        <label class="toggle-item">
                             <input type="checkbox" role="switch" id="opt-symbols" checked />
                             <span class="toggle-switch"></span>
                             <span class="toggle-label">Symbols <em>!@#$</em></span>
                         </label>
                     </div>
+
+                    <!-- Editable, for sites that refuse some symbols -->
+                    <label class="field">
+                        <span class="field-label">Symbol set</span>
+                        <input type="text" id="symbols-input" class="field-input" spellcheck="false"
+                            autocomplete="off" autocapitalize="off" maxlength="40"
+                            title="Delete the symbols a site does not accept" />
+                    </label>
                 </div>
 
                 <!-- Avoid Ambiguous -->
@@ -202,12 +221,17 @@
 
         </div>
 
-        <p class="footnote">Generated on this device. Never sent or stored.</p>
+        <footer class="footer">
+            <p class="footnote">Generated on this device. Never sent or stored.</p>
+            <button id="reset-btn" class="text-btn" type="button" aria-label="Reset options to the defaults"
+                title="Reset options to the defaults" hidden>Reset</button>
+        </footer>
 
         <div id="status" class="sr-only" role="status" aria-live="polite"></div>
 
     </main>
 
+    <script src="generator.js"></script>
     <script src="wordlist.js"></script>
     <script src="popup.js"></script>
 </body>

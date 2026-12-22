@@ -112,7 +112,7 @@ button {
 .app {
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 12px;
     padding: 16px;
 }
 
@@ -121,7 +121,6 @@ button {
     display: flex;
     align-items: center;
     gap: 8px;
-    padding-bottom: 4px;
 }
 
 .header-icon {
@@ -143,10 +142,38 @@ button {
     color: var(--text);
 }
 
+.footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+/* On its own, the note sits in the middle. */
+.footer:has(.text-btn[hidden]) {
+    justify-content: center;
+}
+
 .footnote {
     font-size: 11px;
     color: var(--text-muted);
-    text-align: center;
+}
+
+.text-btn {
+    padding: 2px 4px;
+    border: none;
+    border-radius: 4px;
+    background: none;
+    color: var(--accent-soft);
+    font-size: 11px;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+}
+
+.text-btn:hover {
+    color: var(--text);
 }
 
 /* ── Password Box ─────────────────────────────────────────── */
@@ -235,14 +262,27 @@ button {
     transition: background 0.15s, color 0.15s, border-color 0.15s, transform 0.1s;
 }
 
-.icon-btn:hover {
+.icon-btn:hover:not(:disabled) {
     background: var(--surface-2);
     color: var(--text);
     border-color: var(--border-strong);
 }
 
-.icon-btn:active {
+.icon-btn:active:not(:disabled) {
     transform: scale(0.94);
+}
+
+.icon-btn:disabled {
+    opacity: 0.35;
+    cursor: default;
+}
+
+/* Generate above, Previous below. */
+.result-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex-shrink: 0;
 }
 
 /* ── Strength Bar ─────────────────────────────────────────── */
@@ -274,7 +314,7 @@ button {
     justify-content: flex-end;
     gap: 6px;
     /* Fixed, so the bar keeps its length when the label changes. */
-    width: 112px;
+    width: 142px;
     font-size: 11px;
     white-space: nowrap;
     cursor: help;
@@ -282,7 +322,7 @@ button {
 
 /* Passphrases also show their character count. */
 .result[data-mode="passphrase"] .strength-text {
-    width: 172px;
+    width: 200px;
 }
 
 .strength-label {
@@ -298,29 +338,25 @@ button {
     font-variant-numeric: tabular-nums;
 }
 
-/* Strength states */
+/* Strength states. The fill's width is set by popup.js: it grows with the
+   bits and is full at 128. */
 .strength-fill[data-level="1"] {
-    width: 20%;
     background: var(--strength-weak);
 }
 
 .strength-fill[data-level="2"] {
-    width: 45%;
     background: var(--strength-fair);
 }
 
 .strength-fill[data-level="3"] {
-    width: 65%;
     background: var(--strength-good);
 }
 
 .strength-fill[data-level="4"] {
-    width: 82%;
     background: var(--strength-strong);
 }
 
 .strength-fill[data-level="5"] {
-    width: 100%;
     background: var(--strength-max);
 }
 
@@ -392,13 +428,13 @@ button {
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    padding: 14px;
+    padding: 12px 14px;
 }
 
 .panel {
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 12px;
 }
 
 .option-group {
@@ -500,6 +536,68 @@ button {
 .option-hint {
     font-size: 11px;
     color: var(--strength-fair);
+}
+
+/* The length can be typed as well as dragged. */
+.length-input {
+    width: 46px;
+    padding: 2px 6px;
+    border: 1px solid var(--control-border);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+    color: var(--accent-soft);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    appearance: textfield;
+    -moz-appearance: textfield;
+}
+
+.length-input::-webkit-inner-spin-button,
+.length-input::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.length-input:hover {
+    border-color: var(--border-hover);
+}
+
+/* A labelled text field on one line (the symbol set). */
+.field {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 2px;
+}
+
+.field-label {
+    font-size: 12.5px;
+    color: var(--text);
+    white-space: nowrap;
+}
+
+.field-input {
+    flex: 1;
+    min-width: 0;
+    height: 28px;
+    padding: 0 6px;
+    border: 1px solid var(--control-border);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 12px;
+}
+
+.field-input:hover:not(:disabled) {
+    border-color: var(--border-hover);
+}
+
+.field:has(.field-input:disabled) {
+    opacity: 0.45;
 }
 
 .length-value {
@@ -626,7 +724,7 @@ button {
     display: flex;
     align-items: center;
     gap: 8px;
-    min-height: 28px;
+    min-height: 26px;
     cursor: pointer;
     user-select: none;
 }

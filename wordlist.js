@@ -7782,3 +7782,6 @@ zoologist
 zoology
 zoom
 `.trim().split('\n');
+
+// For the tests; the popup uses the global above.
+if (typeof module !== 'undefined') module.exports = WORDS;

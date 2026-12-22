@@ -1,17 +1,7 @@
 'use strict';
 
-// ── Character Sets ─────────────────────────────────────────
-const CHARS = {
-  uppercase: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
-  lowercase: 'abcdefghijklmnopqrstuvwxyz',
-  numbers:   '0123456789',
-  symbols:   '!@#$%^&*()-_=+[]{}|;:,.<>?',
-};
-
-const SETS = ['uppercase', 'lowercase', 'numbers', 'symbols'];
-
-// Ambiguous characters to optionally strip
-const AMBIGUOUS = /[0OlI1]/g;
+// The popup's interface. Generation and strength maths live in generator.js,
+// the word list in wordlist.js; both are loaded before this file.
 
 const MODES      = ['password', 'passphrase'];
 const SEPARATORS = ['-', '.', '_', ' '];
@@ -26,6 +16,7 @@ const DEFAULTS = {
   lowercase:   true,
   numbers:     true,
   symbols:     true,
+  symbolSet:   CHARS.symbols,
   noAmbiguous: false,
   // Passphrase (six words, as in the EFF's dice instructions)
   words:       6,
@@ -34,140 +25,36 @@ const DEFAULTS = {
   addNumber:   true,
 };
 
+// How many earlier results "Previous" can step back through.
+const HISTORY_MAX = 10;
+
 // The key combination that copies, as this platform writes it.
 const COPY_KEYS = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘C' : 'Ctrl+C';
 
-// ── Secure Random ──────────────────────────────────────────
-/**
- * Returns a cryptographically secure integer in [0, max).
- * Uses rejection sampling to eliminate modulo bias.
- */
-function secureRandInt(max) {
-  const buf = new Uint32Array(1);
-  const limit = 2 ** 32 - (2 ** 32 % max);
-  let value;
-  do {
-    crypto.getRandomValues(buf);
-    value = buf[0];
-  } while (value >= limit);
-  return value % max;
-}
-
-// ── Password Generation ────────────────────────────────────
-/** The character sets the current options draw from, one string per set. */
-function activeSets(opts) {
-  return SETS
-    .filter(key => opts[key])
-    .map(key => opts.noAmbiguous ? CHARS[key].replace(AMBIGUOUS, '') : CHARS[key])
-    .filter(Boolean);
-}
-
-/**
- * Draws every character uniformly from the whole pool and keeps the first
- * draw that has at least one character from every enabled set. Every valid
- * password is therefore equally likely, which is what passwordEntropy()
- * counts. At the shortest length about one draw in four is kept.
- */
-function generatePassword(length, opts) {
-  const required = activeSets(opts);
-  if (required.length === 0 || length < required.length) return null;
-
-  const charset = required.join('');
-
-  for (;;) {
-    const chars = [];
-    for (let i = 0; i < length; i++) {
-      chars.push(charset[secureRandInt(charset.length)]);
-    }
-    if (required.every(set => chars.some(ch => set.includes(ch)))) {
-      return chars.join('');
-    }
-  }
-}
-
-// ── Passphrase Generation ──────────────────────────────────
-/**
- * Picks `words` words uniformly from the EFF long list (wordlist.js).
- * Returns the words separately so the display can wrap between them.
- */
-function generatePassphraseWords({ words, capitalize, addNumber }) {
-  const parts = [];
-  for (let i = 0; i < words; i++) {
-    let word = WORDS[secureRandInt(WORDS.length)];
-    if (capitalize) word = word[0].toUpperCase() + word.slice(1);
-    parts.push(word);
-  }
-  if (addNumber) parts[secureRandInt(parts.length)] += secureRandInt(10);
-  return parts;
-}
-
-// ── Strength Estimation ────────────────────────────────────
-const STRENGTH_LEVELS = [
-  { min: 0,  level: 1, label: 'Weak'   },
-  { min: 40, level: 2, label: 'Fair'   },
-  { min: 56, level: 3, label: 'Good'   },
-  { min: 72, level: 4, label: 'Strong' },
-  { min: 96, level: 5, label: 'Max'    },
-];
-
-function strengthFromEntropy(entropy) {
-  if (!(entropy > 0)) return { level: 0, label: '—', bits: 0 };
-  const { level, label } = STRENGTH_LEVELS.reduce(
-    (acc, cur) => (entropy >= cur.min ? cur : acc)
-  );
-  return { level, label, bits: Math.floor(entropy) };
-}
-
-/**
- * Exact entropy of generatePassword(): log2 of the number of passwords of
- * `length` over the pool in use that contain every enabled set. The share
- * of all strings that qualify comes from inclusion-exclusion over the sets
- * a string could be missing.
- */
-function passwordEntropy(length, opts) {
-  const sizes = activeSets(opts).map(set => set.length);
-  const pool  = sizes.reduce((sum, size) => sum + size, 0);
-  if (!pool || length < sizes.length) return 0;
-
-  let validShare = 0;
-  for (let mask = 0; mask < 2 ** sizes.length; mask++) {
-    let missing = 0;
-    let count   = 0;
-    sizes.forEach((size, i) => {
-      if (mask & (1 << i)) {
-        missing += size;
-        count++;
-      }
-    });
-    validShare += (count % 2 ? -1 : 1) * ((pool - missing) / pool) ** length;
-  }
-  return length * Math.log2(pool) + Math.log2(validShare);
-}
-
-/**
- * Entropy of a passphrase for someone who knows the recipe: the word
- * picks, plus the digit and which word it lands on. Capitalising every
- * word and the separator are fixed choices, so they add nothing.
- */
-function passphraseEntropy({ words, addNumber }) {
-  let entropy = words * Math.log2(WORDS.length);
-  if (addNumber) entropy += Math.log2(10) + Math.log2(words);
-  return entropy;
-}
+const STRENGTH_HELP =
+  'Bits measure how hard the result is to guess. Each extra bit doubles the number of guesses needed.';
+const ENOUGH_HELP =
+  ` Past ${ENOUGH_BITS} bits, a longer one is no harder to break in practice.`;
 
 // ── DOM Refs ───────────────────────────────────────────────
 const resultSection = document.querySelector('.result');
 const passwordBox   = document.querySelector('.password-box');
 const passwordText  = document.getElementById('password-text');
 const generateBtn   = document.getElementById('generate-btn');
+const previousBtn   = document.getElementById('previous-btn');
 const copyBtn       = document.getElementById('copy-btn');
 const copyIcon      = document.getElementById('copy-icon');
 const checkIcon     = document.getElementById('check-icon');
 const copyLabel     = document.getElementById('copy-label');
+const strengthText  = document.querySelector('.strength-text');
 const strengthFill  = document.getElementById('strength-fill');
 const strengthLabel = document.getElementById('strength-label');
 const strengthBits  = document.getElementById('strength-bits');
 const includeHint   = document.getElementById('include-hint');
+const symbolsInput  = document.getElementById('symbols-input');
+const lengthNumber  = document.getElementById('length-number');
+const wordsDisplay  = document.getElementById('words-display');
+const resetBtn      = document.getElementById('reset-btn');
 const statusRegion  = document.getElementById('status');
 
 const panels = {
@@ -178,11 +65,6 @@ const panels = {
 const sliders = {
   length: document.getElementById('length-slider'),
   words:  document.getElementById('words-slider'),
-};
-
-const sliderDisplays = {
-  length: document.getElementById('length-display'),
-  words:  document.getElementById('words-display'),
 };
 
 // Which slider belongs to which mode.
@@ -204,10 +86,20 @@ const separatorRadios = [...document.querySelectorAll('input[name="separator"]')
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 // ── State ──────────────────────────────────────────────────
-let currentPassword = '';
+// The result on screen: { text, parts, separator, entropy }. `parts` is set
+// for passphrases only.
+let current = null;
+// Earlier results from this session. Memory only: never stored, gone when
+// the popup closes.
+let pastResults = [];
+// What caused the last regeneration, so one drag or one burst of typing
+// adds a single history entry instead of one per step.
+let lastSource = '';
+// The last usable symbol set (the field may be empty while it is edited).
+let symbolSet = DEFAULTS.symbolSet;
 let currentStrength = { label: '—', bits: 0 };
-let copyTimeout     = null;
-let hintTimeout     = null;
+let copyTimeout = null;
+let hintTimeout = null;
 
 // ── Reading the controls ───────────────────────────────────
 function checkedValue(radios) {
@@ -219,6 +111,10 @@ function getMode() {
   return checkedValue(modeRadios);
 }
 
+function sliderRange(slider) {
+  return { min: parseInt(slider.min, 10), max: parseInt(slider.max, 10) };
+}
+
 /** Everything the controls currently say, in the shape of DEFAULTS. */
 function readSettings() {
   const settings = {
@@ -226,6 +122,7 @@ function readSettings() {
     length:    parseInt(sliders.length.value, 10),
     words:     parseInt(sliders.words.value, 10),
     separator: checkedValue(separatorRadios),
+    symbolSet,
   };
   for (const [key, input] of Object.entries(toggles)) settings[key] = input.checked;
   return settings;
@@ -242,13 +139,15 @@ function loadSettings() {
       }
       for (const key of Object.keys(sliders)) {
         if (Number.isInteger(saved[key])) {
-          const min = parseInt(sliders[key].min, 10);
-          const max = parseInt(sliders[key].max, 10);
+          const { min, max } = sliderRange(sliders[key]);
           settings[key] = Math.min(max, Math.max(min, saved[key]));
         }
       }
       if (MODES.includes(saved.mode)) settings.mode = saved.mode;
       if (SEPARATORS.includes(saved.separator)) settings.separator = saved.separator;
+      if (typeof saved.symbolSet === 'string' && cleanSymbols(saved.symbolSet)) {
+        settings.symbolSet = cleanSymbols(saved.symbolSet);
+      }
     }
   } catch {
     // Unreadable or blocked storage: fall back to the defaults.
@@ -259,7 +158,15 @@ function loadSettings() {
   return settings;
 }
 
+/** Reset is offered only when something differs from the defaults. */
+function updateReset() {
+  const settings = readSettings();
+  resetBtn.hidden = Object.keys(DEFAULTS)
+    .every(key => key === 'mode' || settings[key] === DEFAULTS[key]);
+}
+
 function saveSettings() {
+  updateReset();
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(readSettings()));
   } catch {
@@ -272,6 +179,14 @@ function applySettings(settings) {
   for (const radio of separatorRadios) radio.checked = radio.value === settings.separator;
   for (const [key, slider] of Object.entries(sliders)) slider.value = settings[key];
   for (const [key, input] of Object.entries(toggles)) input.checked = settings[key];
+  symbolSet = settings.symbolSet;
+  syncSymbolsField();
+}
+
+/** The symbol field shows the set in use and is editable while Symbols is on. */
+function syncSymbolsField() {
+  symbolsInput.value = symbolSet;
+  symbolsInput.disabled = !toggles.symbols.checked;
 }
 
 // ── Helpers ────────────────────────────────────────────────
@@ -364,15 +279,17 @@ function renderPassphrase(parts, separator) {
   fitText(parts.length <= 6 ? 'lg' : 'sm');
 }
 
-function updateStrength(entropy) {
-  const { level, label, bits } = strengthFromEntropy(entropy);
+function updateStrength(entry) {
+  const { level, label, bits, share } = strengthFromEntropy(entry.entropy);
   strengthFill.dataset.level = level;
+  strengthFill.style.width = `${(share * 100).toFixed(1)}%`;
   strengthLabel.dataset.level = level;
   strengthLabel.textContent = label;
   // A passphrase's length is not set directly, and sites cap it: show it.
-  strengthBits.textContent = getMode() === 'passphrase'
-    ? `${bits} bits, ${currentPassword.length} chars`
+  strengthBits.textContent = entry.parts
+    ? `${bits} bits, ${entry.text.length} chars`
     : `${bits} bits`;
+  strengthText.title = STRENGTH_HELP + (bits >= ENOUGH_BITS ? ENOUGH_HELP : '');
   currentStrength = { label, bits };
 }
 
@@ -387,33 +304,59 @@ function setCopyState(state) {
     `Copy ${getMode()}`;
 }
 
-// ── Generate ───────────────────────────────────────────────
-/**
- * `announceAs`: "new" after the Generate button, "strength" after an option
- * change (so a screen reader hears what the change did), or nothing for
- * sliders, which speak the strength through their own value text.
- */
-function regenerate({ flash = false, announceAs = '' } = {}) {
-  const settings = readSettings();
-  let entropy;
-
-  if (settings.mode === 'passphrase') {
-    const parts = generatePassphraseWords(settings);
-    currentPassword = parts.join(settings.separator);
-    renderPassphrase(parts, settings.separator);
-    entropy = passphraseEntropy(settings);
-  } else {
-    const pwd = generatePassword(settings.length, settings);
-    if (!pwd) return;
-    currentPassword = pwd;
-    renderPassword(pwd);
-    entropy = passwordEntropy(settings.length, settings);
-  }
-
-  updateStrength(entropy);
-
+/** Puts `entry` on screen as the current result. */
+function show(entry) {
+  current = entry;
+  if (entry.parts) renderPassphrase(entry.parts, entry.separator);
+  else renderPassword(entry.text);
+  updateStrength(entry);
   // The clipboard no longer matches what is shown.
   setCopyState('idle');
+}
+
+function updatePrevious() {
+  const empty = pastResults.length === 0;
+  if (empty && document.activeElement === previousBtn) generateBtn.focus();
+  previousBtn.disabled = empty;
+}
+
+// ── Generate ───────────────────────────────────────────────
+// Sources that fire many times in one gesture (a drag, typing).
+const CONTINUOUS = new Set(['slider:length', 'slider:words', 'length-number', 'symbols']);
+
+/**
+ * `source` names what asked, for the history. `announceAs`: "new" after the
+ * Generate button, "strength" after an option change (so a screen reader
+ * hears what the change did), or nothing for sliders, which speak the
+ * strength through their own value text.
+ */
+function regenerate({ source = '', flash = false, announceAs = '' } = {}) {
+  const settings = readSettings();
+  let entry;
+
+  if (settings.mode === 'passphrase') {
+    const parts = generatePassphraseWords(settings, WORDS);
+    entry = {
+      text:      parts.join(settings.separator),
+      parts,
+      separator: settings.separator,
+      entropy:   passphraseEntropy(settings, WORDS.length),
+    };
+  } else {
+    const text = generatePassword(settings.length, settings);
+    if (!text) return;
+    entry = { text, entropy: passwordEntropy(settings.length, settings) };
+  }
+
+  // Keep what was on screen, once per gesture.
+  if (current && !(CONTINUOUS.has(source) && source === lastSource)) {
+    pastResults.push(current);
+    if (pastResults.length > HISTORY_MAX) pastResults.shift();
+  }
+  lastSource = source;
+
+  show(entry);
+  updatePrevious();
 
   if (flash && !reducedMotion.matches) {
     passwordText.animate(
@@ -437,7 +380,17 @@ function handleGenerateClick() {
       { duration: 450, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }
     );
   }
-  regenerate({ flash: true, announceAs: 'new' });
+  regenerate({ source: 'generate', flash: true, announceAs: 'new' });
+}
+
+/** Steps back to the result that was shown before the current one. */
+function handlePrevious() {
+  if (pastResults.length === 0) return;
+  show(pastResults.pop());
+  lastSource = 'previous';
+  updatePrevious();
+  const { label, bits } = currentStrength;
+  announce(`Previous ${getMode()} shown. ${label}, ${bits} bits.`);
 }
 
 // ── Copy ───────────────────────────────────────────────────
@@ -483,9 +436,9 @@ function showCopied() {
 }
 
 async function handleCopy() {
-  if (!currentPassword) return;
+  if (!current) return;
 
-  if (await copyText(currentPassword)) {
+  if (await copyText(current.text)) {
     showCopied();
     return;
   }
@@ -506,6 +459,8 @@ function applyMode() {
   resultSection.setAttribute('aria-label', `Generated ${mode}`);
   generateBtn.setAttribute('aria-label', `Generate a new ${mode}`);
   generateBtn.title = `Generate a new ${mode} (R)`;
+  previousBtn.setAttribute('aria-label', `Show the previous ${mode}`);
+  previousBtn.title = `Show the previous ${mode}`;
   copyBtn.title = `Copy the ${mode} (Enter or ${COPY_KEYS})`;
   passwordText.title = `Click to copy the ${mode}`;
 }
@@ -513,11 +468,16 @@ function applyMode() {
 // ── Sliders ────────────────────────────────────────────────
 function updateSlider(key) {
   const slider = sliders[key];
-  const min = parseInt(slider.min, 10);
-  const max = parseInt(slider.max, 10);
+  const { min, max } = sliderRange(slider);
   const val = parseInt(slider.value, 10);
   slider.style.setProperty('--p', (val - min) / (max - min));
-  sliderDisplays[key].textContent = val;
+
+  if (key === 'words') {
+    wordsDisplay.textContent = val;
+  } else if (document.activeElement !== lengthNumber) {
+    // Leave the field alone while a length is being typed into it.
+    lengthNumber.value = val;
+  }
 
   // The active slider also speaks the strength its value gives.
   let valueText = `${val} ${slider.dataset.unit}`;
@@ -533,8 +493,7 @@ function updateSliders() {
 
 /** Puts each tick label under the thumb position for its value. */
 function placeTicks(slider) {
-  const min = parseInt(slider.min, 10);
-  const max = parseInt(slider.max, 10);
+  const { min, max } = sliderRange(slider);
   for (const tick of slider.nextElementSibling.children) {
     const value = parseInt(tick.textContent, 10);
     tick.style.setProperty('--at', (value - min) / (max - min));
@@ -545,6 +504,12 @@ function setSliderValue(slider, value) {
   slider.value = value;
   slider.dispatchEvent(new Event('input', { bubbles: true }));
   slider.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
+/** A finished gesture: save, and let the next one start a new history entry. */
+function endGesture() {
+  lastSource = '';
+  saveSettings();
 }
 
 // ── Character-type toggles ─────────────────────────────────
@@ -565,14 +530,29 @@ function handleToggleChange(event) {
   }
   clearTimeout(hintTimeout);
   includeHint.hidden = true;
+  syncSymbolsField();
   saveSettings();
-  regenerate({ flash: true, announceAs: 'strength' });
+  regenerate({ source: 'toggle', flash: true, announceAs: 'strength' });
   updateSliders();
+}
+
+// ── Reset ──────────────────────────────────────────────────
+function handleReset() {
+  applySettings({ ...DEFAULTS, mode: getMode() });
+  saveSettings();
+  regenerate({ source: 'reset', flash: true });
+  updateSliders();
+  // The button hides itself once everything is back to default.
+  copyBtn.focus({ preventScroll: true });
+  const { label, bits } = currentStrength;
+  announce(`Options reset to the defaults. ${label}, ${bits} bits.`);
 }
 
 // ── Event Listeners ────────────────────────────────────────
 generateBtn.addEventListener('click', handleGenerateClick);
+previousBtn.addEventListener('click', handlePrevious);
 copyBtn.addEventListener('click', handleCopy);
+resetBtn.addEventListener('click', handleReset);
 
 // Clicking the result copies it too. Focus goes back to Copy so that
 // Enter keeps working afterwards.
@@ -583,10 +563,10 @@ passwordText.addEventListener('click', () => {
 
 for (const [key, slider] of Object.entries(sliders)) {
   slider.addEventListener('input', () => {
-    regenerate();
+    regenerate({ source: `slider:${key}` });
     updateSlider(key);
   });
-  slider.addEventListener('change', saveSettings);
+  slider.addEventListener('change', endGesture);
 
   // The tick labels work as presets for the mouse; the slider itself
   // already covers the keyboard.
@@ -598,6 +578,51 @@ for (const [key, slider] of Object.entries(sliders)) {
   });
 }
 
+// An exact length can be typed. It applies as soon as it is a valid length,
+// and is tidied into range when the field is left.
+lengthNumber.addEventListener('input', () => {
+  const { min, max } = sliderRange(sliders.length);
+  const value = Number(lengthNumber.value);
+  if (!Number.isInteger(value) || value < min || value > max) return;
+  if (value === parseInt(sliders.length.value, 10)) return;
+  sliders.length.value = value;
+  regenerate({ source: 'length-number' });
+  updateSlider('length');
+});
+
+lengthNumber.addEventListener('change', () => {
+  const { min, max } = sliderRange(sliders.length);
+  const typed = Math.round(Number(lengthNumber.value));
+  const shown = parseInt(sliders.length.value, 10);
+  const value = Number.isFinite(typed) && lengthNumber.value !== ''
+    ? Math.min(max, Math.max(min, typed))
+    : shown;
+  if (value !== shown) {
+    sliders.length.value = value;
+    regenerate({ source: 'length-number' });
+  }
+  lengthNumber.value = value;
+  updateSlider('length');
+  endGesture();
+});
+
+// The symbol set can be edited, for sites that refuse some characters.
+symbolsInput.addEventListener('input', () => {
+  const cleaned = cleanSymbols(symbolsInput.value);
+  if (symbolsInput.value !== cleaned) symbolsInput.value = cleaned;
+  // While the field is empty, keep generating from the last usable set.
+  if (!cleaned || cleaned === symbolSet) return;
+  symbolSet = cleaned;
+  regenerate({ source: 'symbols' });
+  updateSliders();
+});
+
+symbolsInput.addEventListener('change', () => {
+  symbolsInput.value = symbolSet;
+  endGesture();
+  announce(`${currentStrength.label}, ${currentStrength.bits} bits.`);
+});
+
 for (const input of Object.values(toggles)) {
   input.addEventListener('change', handleToggleChange);
 }
@@ -605,8 +630,11 @@ for (const input of Object.values(toggles)) {
 for (const radio of modeRadios) {
   radio.addEventListener('change', () => {
     applyMode();
+    // Earlier results belong to the other type; start over.
+    pastResults = [];
+    current = null;
     saveSettings();
-    regenerate({ flash: true, announceAs: 'strength' });
+    regenerate({ source: 'mode', flash: true, announceAs: 'strength' });
     updateSliders();
   });
 }
@@ -614,7 +642,7 @@ for (const radio of modeRadios) {
 for (const radio of separatorRadios) {
   radio.addEventListener('change', () => {
     saveSettings();
-    regenerate({ flash: true, announceAs: 'strength' });
+    regenerate({ source: 'separator', flash: true, announceAs: 'strength' });
   });
 }
 
@@ -622,14 +650,16 @@ for (const radio of separatorRadios) {
 //   Enter         copy (from anywhere except a focused button, which acts itself)
 //   Ctrl/Cmd+C    copy the whole result
 //   R             generate a new one
+// None of them apply while typing in the length or symbol fields.
 document.addEventListener('keydown', (e) => {
   if (e.altKey || e.shiftKey || e.repeat) return;
+  if (e.target === lengthNumber || e.target === symbolsInput) return;
   const key = e.key.toLowerCase();
 
   if (e.ctrlKey || e.metaKey) {
     // After a failed copy the result is selected: let the browser's own
     // copy command run instead of repeating the route that just failed.
-    if (key === 'c' && currentPassword && copyBtn.dataset.state !== 'failed') {
+    if (key === 'c' && current && copyBtn.dataset.state !== 'failed') {
       handleCopy();
     }
     return;
@@ -654,6 +684,8 @@ applyMode();
 for (const slider of Object.values(sliders)) placeTicks(slider);
 regenerate();
 updateSliders();
+updateReset();
+updatePrevious();
 
 // Copy carries `autofocus`; this covers browsers that skip it for popups.
 if (document.activeElement === document.body) copyBtn.focus({ preventScroll: true });
