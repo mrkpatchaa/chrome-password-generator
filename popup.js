@@ -592,6 +592,7 @@ function placeTicks(slider) {
   for (const tick of slider.nextElementSibling.children) {
     const value = parseInt(tick.textContent, 10);
     tick.style.setProperty('--at', (value - min) / (max - min));
+    tick.title = `Set to ${value} ${slider.dataset.unit}`;
   }
 }
 
@@ -765,6 +766,8 @@ symbolsInput.addEventListener('input', () => {
   symbolsSample.textContent = cleaned.slice(0, 4);
   regenerate({ source: 'symbols' });
   updateSliders();
+  // Reset becomes available as soon as the set differs from the default.
+  updateReset();
 });
 
 symbolsInput.addEventListener('change', () => {
@@ -817,8 +820,17 @@ for (const radio of separatorRadios) {
 //   Enter         copy (from anywhere except a focused button, which acts itself)
 //   Ctrl/Cmd+C    copy the whole result
 //   R             generate a new one
+//   Esc           close the strength explanation (otherwise the popup itself)
 // None of them apply while typing in the length or symbol fields.
 document.addEventListener('keydown', (e) => {
+  // Esc closes the explanation if it is open. Handling it here keeps the
+  // browser from closing the whole popup on that same key press.
+  if (e.key === 'Escape' && strengthHelp.matches(':popover-open')) {
+    e.preventDefault();
+    strengthHelp.hidePopover();
+    strengthBtn.focus({ preventScroll: true });
+    return;
+  }
   if (e.altKey || e.shiftKey || e.repeat) return;
   if (e.target === lengthNumber || e.target === symbolsInput) return;
   const key = e.key.toLowerCase();
@@ -871,5 +883,5 @@ updateSliders();
 updateReset();
 updatePrevious();
 
-// Copy carries `autofocus`; this covers browsers that skip it for popups.
+// Focus starts on Copy, so Enter copies as soon as the popup is open.
 if (document.activeElement === document.body) copyBtn.focus({ preventScroll: true });

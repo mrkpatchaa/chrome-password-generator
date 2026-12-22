@@ -26,7 +26,7 @@ Privacy-first and minimal: no permissions, no network requests, no tracking, no 
 
 - A browser popup 340px wide, opened over whatever page the user is on, closed as soon as focus leaves it.
 - Used beside a sign-up or change-password form, and often beside a password manager. *(inferred)*
-- Installed unpacked from the repository. Whether it is, or will be, published on the Chrome Web Store is *(undecided)*.
+- Installed unpacked from the repository. A Chrome Web Store listing and screenshots were prepared on 22 Dec 2026 at the owner's request (`store/`); it has not been submitted yet.
 
 ## Capabilities and Constraints
 

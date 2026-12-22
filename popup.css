@@ -675,6 +675,10 @@ button {
     opacity: 0.45;
 }
 
+.field-label {
+    cursor: pointer;
+}
+
 .length-value {
     font-size: 13px;
     font-weight: 700;

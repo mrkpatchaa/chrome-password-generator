@@ -82,7 +82,7 @@
         </section>
 
         <!-- Primary action -->
-        <button id="copy-btn" class="primary-btn" type="button" aria-keyshortcuts="Enter" autofocus>
+        <button id="copy-btn" class="primary-btn" type="button" aria-keyshortcuts="Enter">
             <svg id="copy-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                 stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
@@ -152,13 +152,13 @@
                     </div>
 
                     <!-- Editable, for sites that refuse some symbols -->
-                    <label class="field">
-                        <span class="field-label">Use only</span>
+                    <div class="field">
+                        <label class="field-label" for="symbols-input">Use only</label>
                         <input type="text" id="symbols-input" class="field-input" spellcheck="false"
                             aria-label="Use only these symbols"
                             autocomplete="off" autocapitalize="off" maxlength="40"
                             title="Delete the symbols a site does not accept" />
-                    </label>
+                    </div>
                 </div>
 
                 <!-- Avoid Ambiguous -->

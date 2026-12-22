@@ -17,7 +17,7 @@ A minimal, privacy-first Chrome extension for generating secure passwords and pa
 - **Light and dark** — follows the browser or system colour scheme
 - **Remembers your options** — length, toggles and symbol set are kept in the popup's own `localStorage`, with a Reset link that puts the type on screen back to its defaults; the password itself is never stored
 - **Previous result** — step back through the last ten results, each with the options it was made with (so it also undoes Reset). Nothing is dropped on the way: stepping back far enough comes round to the newest again. Passwords and passphrases keep separate histories, so a look at the other type loses nothing. All of it is held in memory only and gone when the popup closes
-- **Keyboard friendly** — Enter or Ctrl/Cmd+C copies, R generates a new one; every control is reachable with Tab and shows a focus ring
+- **Keyboard friendly** — Enter or Ctrl/Cmd+C copies, R generates a new one, Esc closes the strength explanation; every control is reachable with Tab and shows a focus ring
 - **Accessible** — screen-reader names and announcements, AA text contrast in both themes, Windows contrast themes, reduced motion
 
 ## Strength Levels
